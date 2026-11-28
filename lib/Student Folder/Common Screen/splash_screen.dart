@@ -7,6 +7,7 @@ import 'package:kuet_cse_automation/Teacher/teacher_navbar/teacher_navbar_screen
 import 'package:kuet_cse_automation/services/push_notification_service.dart';
 
 import '../../services/supabase_service.dart';
+import '../../services/auth_service.dart';
 import 'main_bottom_navbar_screen.dart';
 
 // Terminal color constants — intentionally separate from AppColors
@@ -36,7 +37,7 @@ class _SplashScreenState extends State<SplashScreen>
       duration: 400,
       isOk: true,
     ),
-    _TermLine(text: '[OK] Status: Authenticated', duration: 300, isOk: true),
+    _TermLine(text: '[OK] Ready to check your account', duration: 300, isOk: true),
   ];
 
   int _visibleLines = 0; // how many lines have started typing
@@ -151,10 +152,12 @@ class _SplashScreenState extends State<SplashScreen>
     _exitController.forward().then((_) => _navigateBasedOnSession());
   }
 
-  void _navigateBasedOnSession() {
+  Future<void> _navigateBasedOnSession() async {
     if (!mounted) return;
     Widget destination;
-    if (SupabaseService.isLoggedIn) {
+    final session = SupabaseService.isLoggedIn ? await AuthService.resumeSession() : null;
+    if (!mounted) return;
+    if (session?['success'] == true) {
       final role = SupabaseService.currentRole;
       destination = role == 'TEACHER' || role == 'HEAD'
           ? const TeacherMainScreen()

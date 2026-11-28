@@ -66,7 +66,7 @@ class _RollCallScreenState extends State<RollCallScreen>
     try {
       final all = await TeacherCourseService.getEnrolledStudents(
         courseCode: widget.course.code,
-        offeringId: widget.course.offeringId,
+        offeringId: widget.course.offeringId!,
       );
 
       final filtered = all.where((s) {

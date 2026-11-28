@@ -130,15 +130,19 @@ class AuthService {
     required String role,
     String? token,
   }) async {
-    await SessionService.saveSession(
-      userId: userId,
-      email: email,
-      role: role,
-    ).timeout(const Duration(seconds: 5));
-
     if (token == null || token.isEmpty)
       throw StateError('A signed session is required');
-    await SessionTokenStore.write(token);
+    try {
+      await SessionTokenStore.write(token);
+      await SessionService.saveSession(
+        userId: userId,
+        email: email,
+        role: role,
+      ).timeout(const Duration(seconds: 5));
+    } catch (_) {
+      await SessionService.clearSession();
+      rethrow;
+    }
     await (await SupabaseCore.ensurePrefs()).remove('user_token');
 
     PushConfig.loginUser(userId);
@@ -183,7 +187,12 @@ class AuthService {
 
   static Future<Map<String, dynamic>> resumeSession() async {
     final result = await AuthenticatedApi.post('/api/auth/session', {});
-    if (result['success'] != true) return result;
+    if (result['success'] != true) {
+      if (result['status_code'] == 401 || result['status_code'] == 403 || result['message'] == 'Please sign in again.') {
+        await SessionService.clearSession();
+      }
+      return result;
+    }
     final data = result['data'] as Map<String, dynamic>;
     await SessionService.saveSession(
       userId: data['id'] as String,

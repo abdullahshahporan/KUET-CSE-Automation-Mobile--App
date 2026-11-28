@@ -6,6 +6,7 @@ import '../services/teacher_course_service.dart';
 import '../../Student Folder/models/course_model.dart';
 import '../../shared/ui_helpers.dart';
 import '../../theme/app_colors.dart';
+import '../../services/authenticated_api.dart';
 
 /// Teacher Grading screen - Course-specific
 class TeacherGradingScreen extends StatefulWidget {
@@ -19,9 +20,13 @@ class TeacherGradingScreen extends StatefulWidget {
 
 class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
   String? _selectedComponent;
-  String _selectedSection = 'A';
+  String _selectedSection = 'All';
   List<EnrolledStudent> _allStudents = [];
   bool _isLoading = true;
+  bool _isSaving = false;
+  String? _loadError;
+  final Map<String, TextEditingController> _controllers = {};
+  List<Map<String, dynamic>> _savedMarks = [];
 
   TeacherCourse get course => widget.preSelectedCourse!;
 
@@ -29,6 +34,12 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
   void initState() {
     super.initState();
     _loadStudents();
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) { controller.dispose(); }
+    super.dispose();
   }
 
   Future<void> _loadStudents() async {
@@ -39,18 +50,38 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
     }
     try {
       final students = await TeacherCourseService.getEnrolledStudents(courseCode: course.code, offeringId: offeringId);
+      final result = await AuthenticatedApi.get('/api/results?offering_id=$offeringId');
+      if (result['success'] != true) throw Exception(result['message'] ?? 'Could not load marks');
+      final detail = result['data'] as Map<String, dynamic>;
       students.sort((a, b) => a.rollNo.compareTo(b.rollNo));
+      if (!mounted) return;
       setState(() {
         _allStudents = students;
+        _savedMarks = (detail['marks'] as List).cast<Map<String, dynamic>>();
+        _loadError = null;
         _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() { _loadError = e.toString(); _isLoading = false; });
     }
   }
 
+  void _selectComponent(String name) {
+    for (final controller in _controllers.values) { controller.dispose(); }
+    _controllers.clear();
+    for (final student in _allStudents) {
+      Map<String, dynamic>? saved;
+      for (final row in _savedMarks) {
+        if (row['student_roll'] == student.rollNo && row['exam_type'] == name) { saved = row; break; }
+      }
+      _controllers[student.rollNo] = TextEditingController(text: saved == null ? '' : '${saved['marks']}');
+    }
+    setState(() => _selectedComponent = name);
+  }
+
   List<EnrolledStudent> get _filteredStudents {
-    return _allStudents.where((s) => s.derivedSection == _selectedSection).toList();
+    if (_selectedSection == 'All') return _allStudents;
+    return _allStudents.where((s) => (s.section ?? s.derivedSection) == _selectedSection).toList();
   }
 
   @override
@@ -72,6 +103,8 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
+          : _loadError != null
+              ? Center(child: Text('Could not load grading data: $_loadError'))
           : _selectedComponent == null
               ? _buildComponentList(isDarkMode, color)
               : _buildMarksEntry(isDarkMode),
@@ -154,6 +187,8 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          ElevatedButton(onPressed: _isSaving ? null : _publishMarks, child: const Text('Publish saved results')),
+          const SizedBox(height: 12),
           ...components.map(
             (comp) => _buildComponentCard(
               comp['name'] as String,
@@ -176,7 +211,7 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
     bool isDarkMode,
   ) {
     return GestureDetector(
-      onTap: () => setState(() => _selectedComponent = name),
+      onTap: () => _selectComponent(name),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
@@ -269,7 +304,7 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
                 ),
               ),
               // Section selector
-              ...['A', 'B'].map(
+              ...['All', ..._allStudents.map((student) => student.section ?? student.derivedSection).toSet()].map(
                 (s) => Padding(
                   padding: const EdgeInsets.only(left: 8),
                   child: GestureDetector(
@@ -337,7 +372,7 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _saveMarks,
+                onPressed: _isSaving ? null : _saveMarks,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -403,6 +438,7 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
           SizedBox(
             width: 70,
             child: TextField(
+              controller: _controllers[student.rollNo],
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -459,8 +495,65 @@ class _TeacherGradingScreenState extends State<TeacherGradingScreen> {
     return components[_selectedComponent] ?? {'max': 0};
   }
 
-  void _saveMarks() {
-    showAppSnackBar(context, message: '$_selectedComponent marks saved for Section $_selectedSection!');
+  Future<void> _saveMarks() async {
+    final offeringId = course.offeringId;
+    if (offeringId == null || _selectedComponent == null) return;
+    final max = _getComponentInfo()['max'] as int;
+    final records = <Map<String, dynamic>>[];
+    for (final student in _filteredStudents) {
+      final text = _controllers[student.rollNo]?.text.trim() ?? '';
+      if (text.isEmpty) continue;
+      final value = double.tryParse(text);
+      if (value == null || value < 0 || value > max) {
+        showAppSnackBar(context, message: 'Enter marks from 0 to $max for ${student.rollNo}.', isSuccess: false);
+        return;
+      }
+      records.add({'student_roll': student.rollNo, 'exam_type': _selectedComponent,
+        'marks': value, 'total_marks': max});
+    }
+    if (records.isEmpty) {
+      showAppSnackBar(context, message: 'Enter at least one mark before saving.', isSuccess: false);
+      return;
+    }
+    setState(() => _isSaving = true);
+    final result = await AuthenticatedApi.post('/api/teacher-portal/marks', {
+      'offering_id': offeringId, 'records': records,
+    });
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    if (result['success'] != true || (result['errors'] is List && (result['errors'] as List).isNotEmpty)) {
+      showAppSnackBar(context, message: result['message']?.toString() ?? 'Could not save marks.', isSuccess: false);
+      return;
+    }
+    showAppSnackBar(context, message: '${records.length} draft marks saved. Publish when ready.');
     setState(() => _selectedComponent = null);
+    await _loadStudents();
+  }
+
+  Future<void> _publishMarks() async {
+    final offeringId = course.offeringId;
+    if (offeringId == null || _savedMarks.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Publish results?'),
+        content: const Text('All saved marks for this offering will become visible to enrolled students.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Publish')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _isSaving = true);
+    final result = await AuthenticatedApi.send('PATCH', '/api/results', {'offering_id': offeringId});
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    showAppSnackBar(context, message: result['success'] == true
+        ? (result['data'] is Map && result['data']['notificationWarning'] == true
+            ? 'Results published, but some notifications could not be queued.'
+            : 'Results published for this offering.')
+        : result['message']?.toString() ?? 'Publish failed.', isSuccess: result['success'] == true);
+    if (result['success'] == true) await _loadStudents();
   }
 }

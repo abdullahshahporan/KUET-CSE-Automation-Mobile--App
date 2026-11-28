@@ -9,6 +9,7 @@ class AuthenticatedApi {
     String path,
     Map<String, dynamic> body,
   ) => send('POST', path, body);
+  static Future<Map<String, dynamic>> get(String path) => send('GET', path, {});
   static Future<Map<String, dynamic>> send(
     String method,
     String path,
@@ -26,7 +27,7 @@ class AuthenticatedApi {
       );
       request.headers.contentType = ContentType.json;
       request.headers.set('authorization', 'Bearer $token');
-      request.write(jsonEncode(body));
+      if (method != 'GET' && method != 'HEAD') request.write(jsonEncode(body));
       final response = await request.close().timeout(
         const Duration(seconds: 15),
       );
@@ -42,6 +43,7 @@ class AuthenticatedApi {
           response.statusCode < 300 &&
           result['success'] != false;
       result['message'] ??= result['error'] ?? 'Request completed';
+      result['status_code'] = response.statusCode;
       return result;
     } catch (_) {
       return {

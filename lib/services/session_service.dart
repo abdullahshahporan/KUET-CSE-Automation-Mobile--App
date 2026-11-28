@@ -32,20 +32,20 @@ class SessionService {
     required String role,
   }) async {
     final prefs = await SupabaseCore.ensurePrefs();
-    await prefs.setBool(_keyIsLoggedIn, true);
     await prefs.setString(_keyUserId, userId);
     await prefs.setString(_keyEmail, email);
     await prefs.setString(_keyRole, role);
+    await prefs.setBool(_keyIsLoggedIn, true);
   }
 
   /// Clear the local session (logout).
   static Future<void> clearSession() async {
     final prefs = await SupabaseCore.ensurePrefs();
-    await SessionTokenStore.clear();
     await prefs.remove('user_token');
     await prefs.remove(_keyIsLoggedIn);
     await prefs.remove(_keyUserId);
     await prefs.remove(_keyEmail);
     await prefs.remove(_keyRole);
+    await SessionTokenStore.clear();
   }
 }

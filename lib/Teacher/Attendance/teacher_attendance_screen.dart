@@ -46,7 +46,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
     try {
       final results = await Future.wait([
         TeacherCourseService.getAttendanceCount(offeringId: offeringId),
-        TeacherCourseService.getEnrolledStudents(courseCode: course.code),
+        TeacherCourseService.getEnrolledStudents(courseCode: course.code, offeringId: offeringId),
         TeacherCourseService.getClassSessions(offeringId: offeringId, limit: 5),
       ]);
 

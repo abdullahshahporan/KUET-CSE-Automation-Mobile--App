@@ -5,34 +5,31 @@ import '../../utils/course_utils.dart';
 import '../models/enrolled_student.dart';
 
 class TeacherCourseService {
-  /// Fetch students for a course by deriving the term from courseCode
-  /// and querying the students table directly.
+  /// Fetch only active enrolments for the assigned offering.
   static Future<List<EnrolledStudent>> getEnrolledStudents({
     required String courseCode,
-    String? offeringId, // kept for future use but not required
+    required String offeringId,
     String? section,
   }) async {
     try {
-      final term = CourseUtils.termFromCourseCode(courseCode);
-      debugPrint('Fetching students for courseCode=$courseCode → term=$term');
+      final enrolmentData = await SupabaseService.from('enrollments')
+          .select('''id,enrollment_status,enrolled_at,
+            students!enrollments_student_user_id_fkey(
+              user_id,roll_no,full_name,phone,term,session,batch,section,cgpa
+            )''')
+          .eq('offering_id', offeringId)
+          .eq('enrollment_status', 'ENROLLED');
 
-      final studentData = await SupabaseService.from('students')
-          .select('''
-            user_id, roll_no, full_name, phone,
-            term, session, batch, section, cgpa, created_at
-          ''')
-          .eq('term', term);
-
-      var students = (studentData as List)
+      var students = (enrolmentData as List)
           .map(
             (row) =>
-                EnrolledStudent.fromStudentRow(row as Map<String, dynamic>),
+                EnrolledStudent.fromJson(row as Map<String, dynamic>),
           )
           .toList();
 
       // Filter by section in Dart if provided
       if (section != null && section.isNotEmpty && section != 'All') {
-        students = students.where((s) => s.derivedSection == section).toList();
+        students = students.where((s) => (s.section ?? s.derivedSection) == section).toList();
       }
 
       // Sort by roll number
@@ -45,16 +42,14 @@ class TeacherCourseService {
     }
   }
 
-  /// Get student count by deriving term from courseCode.
+  /// Count active enrolments for an offering.
   static Future<int> getStudentCount({
-    required String courseCode,
-    String? offeringId, // kept for compatibility
+    required String offeringId,
   }) async {
     try {
-      final term = CourseUtils.termFromCourseCode(courseCode);
       final data = await SupabaseService.from(
-        'students',
-      ).select('user_id').eq('term', term);
+        'enrollments',
+      ).select('id').eq('offering_id', offeringId).eq('enrollment_status', 'ENROLLED');
       return (data as List).length;
     } catch (e) {
       return 0;

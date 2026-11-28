@@ -54,7 +54,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     try {
       // Fetch data in parallel
       final results = await Future.wait([
-        TeacherCourseService.getStudentCount(courseCode: widget.course.code),
+        TeacherCourseService.getStudentCount(offeringId: offeringId),
         TeacherCourseService.getAttendanceCount(offeringId: offeringId),
         TeacherCourseService.getExpectedClasses(courseCode: widget.course.code),
       ]);
