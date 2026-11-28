@@ -96,8 +96,8 @@ KUET CSE Automation is a role-aware mobile application designed to digitize and 
 - **Presence Monitoring**: Detect extended departure from the allowed radius after check-in
 
 #### Academic Results
-- **Result Presentation**: Theory/laboratory cards and GPA-oriented layouts
-- **Current Status**: The bundled screen contains demonstration data; production result retrieval and publishing must be connected by the deployment
+- **Published Results**: Fetches marks for the signed-in student from the portal's offering-scoped results API
+- **Empty State**: Clearly reports when no published marks are available
 
 #### Curriculum
 - **Year-wise View**: Browse curriculum by academic year
@@ -152,8 +152,8 @@ KUET CSE Automation is a role-aware mobile application designed to digitize and 
 - **Session Control**: Close active rooms and inspect recent attendance rooms
 
 #### Grading System
-- **Component-entry UI**: CT, assignment, quiz, laboratory, attendance, and other assessment fields
-- **Current Status**: The mobile save action is not yet connected to persistent result publication
+- **Component Entry**: Saves validated marks for enrolled students as drafts through the portal API
+- **Publication**: Explicitly publishes saved marks for an offering after confirmation
 
 #### Schedule Management
 - **View Schedule**: Personal teaching schedule
@@ -555,9 +555,9 @@ Types: Add, Update, Fix, Remove, Refactor, Style, Test, Docs
 - ✅ CR room and examination workflows
 - ✅ Realtime inbox, FCM push, and local reminders
 - ✅ Teacher schedule assistant
+- ✅ Persistent grading and result publication
 
 ### Phase 2 (In Progress)
-- 🔄 Persistent grading and result publication
 - 🔄 Deployment-managed resource publishing
 - 🔄 Improved result analytics
 - 🔄 Wider automated test coverage
