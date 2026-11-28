@@ -48,6 +48,7 @@ class AuthenticatedApi {
     } catch (_) {
       return {
         'success': false,
+        'transport_error': true,
         'message': 'The secure service is unavailable. Please try again later.',
       };
     } finally {

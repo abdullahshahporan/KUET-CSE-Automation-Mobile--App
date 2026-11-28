@@ -157,6 +157,22 @@ class _SplashScreenState extends State<SplashScreen>
     Widget destination;
     final session = SupabaseService.isLoggedIn ? await AuthService.resumeSession() : null;
     if (!mounted) return;
+    if (session?['transport_error'] == true) {
+      final retry = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Connection unavailable'),
+          content: const Text('Your session could not be checked. Connect to the service and retry, or sign in again.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Sign in')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Retry')),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (retry == true) { await _navigateBasedOnSession(); return; }
+    }
     if (session?['success'] == true) {
       final role = SupabaseService.currentRole;
       destination = role == 'TEACHER' || role == 'HEAD'
