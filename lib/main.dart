@@ -3,10 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kuet_cse_automation/app.dart';
 
 import 'config/push_config.dart';
-import 'config/supabase_config.dart';
+import 'config/backend_config.dart';
 import 'services/background_notification_service.dart';
 import 'services/local_notification_service.dart';
 import 'services/push_notification_service.dart';
+import 'services/session_service.dart';
 import 'services/supabase_service.dart';
 
 void main() async {
@@ -16,11 +17,13 @@ void main() async {
   // fonts are bundled via pubspec, so this avoids first-frame jank.
   GoogleFonts.config.allowRuntimeFetching = false;
 
-  // Initialize Supabase before running app
+  final backend = BackendConfig.current;
+  // The same client uses managed Supabase or the self-hosted REST gateway.
   await SupabaseService.initialize(
-    supabaseUrl: SupabaseConfig.supabaseUrl,
-    supabaseAnonKey: SupabaseConfig.supabaseAnonKey,
+    supabaseUrl: backend.dataUrl,
+    supabaseAnonKey: backend.anonKey,
   );
+  await SessionService.bindToSelectedBackend();
 
   // Setup foreground notifications and request runtime notification permission.
   await LocalNotificationService.initialize();

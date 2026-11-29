@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../config/supabase_config.dart';
+import '../config/backend_config.dart';
 
 /// Core Supabase client accessor and initialization.
 ///
@@ -21,8 +21,8 @@ class SupabaseCore {
     String? supabaseAnonKey,
   }) async {
     await Supabase.initialize(
-      url: supabaseUrl ?? SupabaseConfig.supabaseUrl,
-      anonKey: supabaseAnonKey ?? SupabaseConfig.supabaseAnonKey,
+      url: supabaseUrl ?? BackendConfig.current.dataUrl,
+      anonKey: supabaseAnonKey ?? BackendConfig.current.anonKey,
       debug: kDebugMode,
       httpClient: AuthenticatedDataClient(),
     );

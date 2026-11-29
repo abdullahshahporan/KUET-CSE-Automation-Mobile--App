@@ -10,7 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/supabase_config.dart';
+import '../config/backend_config.dart';
 
 /// Background service that polls Supabase for new notifications periodically
 /// and shows them as local push notifications even when the app is in background.
@@ -170,8 +170,8 @@ class BackgroundNotificationService {
 
     // Create a Supabase client for this isolate (can't share with main)
     final supabase = SupabaseClient(
-      SupabaseConfig.supabaseUrl,
-      SupabaseConfig.supabaseAnonKey,
+      BackendConfig.current.dataUrl,
+      BackendConfig.current.anonKey,
       httpClient: AuthenticatedDataClient(),
     );
 

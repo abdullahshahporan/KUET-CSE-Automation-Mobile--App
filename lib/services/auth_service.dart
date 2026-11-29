@@ -6,7 +6,7 @@ import 'session_token_store.dart';
 import 'authenticated_api.dart';
 
 import '../config/push_config.dart';
-import '../config/supabase_config.dart';
+import '../config/backend_config.dart';
 import 'background_notification_service.dart';
 import 'profile_service.dart';
 import 'push_notification_service.dart';
@@ -29,7 +29,7 @@ class AuthService {
     final client = HttpClient();
     final normalizedEmail = email.trim().toLowerCase();
     try {
-      final uri = Uri.parse('${SupabaseConfig.backendUrl}/api/auth/login');
+      final uri = Uri.parse('${BackendConfig.current.apiUrl}/api/auth/login');
       final request = await client
           .postUrl(uri)
           .timeout(const Duration(seconds: 15));
@@ -188,7 +188,9 @@ class AuthService {
   static Future<Map<String, dynamic>> resumeSession() async {
     final result = await AuthenticatedApi.post('/api/auth/session', {});
     if (result['success'] != true) {
-      if (result['status_code'] == 401 || result['status_code'] == 403 || result['message'] == 'Please sign in again.') {
+      if (result['status_code'] == 401 ||
+          result['status_code'] == 403 ||
+          result['message'] == 'Please sign in again.') {
         await SessionService.clearSession();
       }
       return result;

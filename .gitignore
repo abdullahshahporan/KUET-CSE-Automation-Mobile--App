@@ -47,6 +47,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.kotlin/
 
 # Supabase configuration (contains sensitive API keys)
 lib/config/supabase_config.dart
@@ -57,3 +58,6 @@ lib/config/push_config.dart
 !docs/REVIEW_FIXES.md
 
 lib/config/ai_config.dart
+
+# Owner-specific build selections (the public anon key still belongs to the build)
+config/*.local.json

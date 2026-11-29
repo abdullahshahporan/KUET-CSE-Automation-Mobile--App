@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/backend_config.dart';
 import 'session_service.dart';
 import 'supabase_core.dart';
 
@@ -86,6 +87,7 @@ class CourseOfferingService {
 
   /// Subscribe to real-time changes on course_offerings for this teacher.
   static dynamic subscribeToTeacherCourses({required Function() onChanged}) {
+    if (!BackendConfig.current.hasRealtime) return null;
     final userId = SessionService.currentUserId;
     if (userId == null) return null;
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config/backend_config.dart';
 import 'authenticated_api.dart';
 import '../services/session_service.dart';
 import '../services/supabase_core.dart';
@@ -574,6 +575,7 @@ class NotificationService {
   // The caller (provider) filters visibility.
 
   static void subscribe(void Function(AppNotification) onNew) {
+    if (!BackendConfig.current.hasRealtime) return;
     final client = SupabaseCore.client;
     _channel?.unsubscribe();
     _channel = client

@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/backend_config.dart';
 import 'supabase_core.dart';
 import 'session_token_store.dart';
 
@@ -13,8 +14,23 @@ class SessionService {
   static const _keyEmail = 'user_email';
   static const _keyRole = 'user_role';
   static const _keyIsLoggedIn = 'is_logged_in';
+  static const _keyBackend = 'session_backend_identity';
 
   static SharedPreferences? get _prefs => SupabaseCore.prefs;
+
+  /// A rebuilt app must not reuse a session or cached data from another server.
+  static Future<void> bindToSelectedBackend() async {
+    final prefs = await SupabaseCore.ensurePrefs();
+    final selected = BackendConfig.current;
+    final previous = prefs.getString(_keyBackend);
+    if (previous != selected.identity) {
+      if (previous != null || selected.mode == 'postgres') {
+        await prefs.clear();
+        await SessionTokenStore.clear();
+      }
+      await prefs.setString(_keyBackend, selected.identity);
+    }
+  }
 
   // ── Read ────────────────────────────────────────────────────────────
 

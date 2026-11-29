@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/backend_config.dart';
 import '../config/push_config.dart';
 import '../services/background_notification_service.dart';
 import '../services/class_reminder_service.dart';
@@ -89,7 +90,8 @@ class NotificationProvider extends ChangeNotifier {
     });
 
     _notificationSyncTimer?.cancel();
-    final pollInterval = _shouldUseFallbackBackgroundSync
+    final pollInterval =
+        !BackendConfig.current.hasRealtime || _shouldUseFallbackBackgroundSync
         ? _foregroundFallbackPollInterval
         : _foregroundHealthPollInterval;
     _notificationSyncTimer = Timer.periodic(pollInterval, (_) {

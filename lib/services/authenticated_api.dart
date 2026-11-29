@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import '../config/supabase_config.dart';
+import '../config/backend_config.dart';
 import 'session_token_store.dart';
 
 class AuthenticatedApi {
@@ -23,7 +23,7 @@ class AuthenticatedApi {
     try {
       final request = await client.openUrl(
         method,
-        Uri.parse('${SupabaseConfig.backendUrl}$path'),
+        Uri.parse('${BackendConfig.current.apiUrl}$path'),
       );
       request.headers.contentType = ContentType.json;
       request.headers.set('authorization', 'Bearer $token');

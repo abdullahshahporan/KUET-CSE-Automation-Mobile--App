@@ -1,5 +1,5 @@
 import 'package:http/http.dart' as http;
-import '../config/supabase_config.dart';
+import '../config/backend_config.dart';
 import 'session_token_store.dart';
 
 /// Routes database requests through the verified server session. No database
@@ -15,7 +15,7 @@ class AuthenticatedDataClient extends http.BaseClient {
     if (resource.contains('/'))
       throw StateError('Direct database RPC is disabled');
     final uri = Uri.parse(
-      '${SupabaseConfig.backendUrl}/api/data/$resource',
+      '${BackendConfig.current.apiUrl}/api/data/$resource',
     ).replace(query: request.url.query);
     final forwarded = http.Request(request.method, uri);
     forwarded.headers.addAll(request.headers);

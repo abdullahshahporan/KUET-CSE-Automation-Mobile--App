@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show TimeOfDay;
-import '../../config/supabase_config.dart';
+import '../../config/backend_config.dart';
 import '../../services/supabase_service.dart';
 import 'room_booking_model.dart';
 import 'room_model.dart';
@@ -94,7 +94,7 @@ class RoomBookingService {
     try {
       final token = await SessionTokenStore.read() ?? '';
 
-      final uri = Uri.parse('${SupabaseConfig.backendUrl}$path');
+      final uri = Uri.parse('${BackendConfig.current.apiUrl}$path');
       final request = await client
           .postUrl(uri)
           .timeout(const Duration(seconds: 15));

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../config/backend_config.dart';
 import '../../services/geo_attendance_service.dart';
 import '../../services/supabase_service.dart';
 import '../../theme/app_colors.dart';
@@ -34,17 +35,25 @@ class _StudentGeoAttendanceScreenState extends State<StudentGeoAttendanceScreen>
   String? _submittingRoomId;
   String? _locationError;
   RealtimeChannel? _realtimeChannel;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadData();
-    _subscribeRealtime();
+    if (BackendConfig.current.hasRealtime) {
+      _subscribeRealtime();
+    } else {
+      _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) unawaited(_loadData());
+      });
+    }
   }
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     final channel = _realtimeChannel;
     if (channel != null) {

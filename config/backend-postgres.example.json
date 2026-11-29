@@ -1,0 +1,5 @@
+{
+  "DATA_BACKEND": "postgres",
+  "POSTGRES_BACKEND_URL": "https://your-web-portal.example.org",
+  "POSTGRES_ANON_KEY": "copy-ANON_KEY-from-postgres-channel-env"
+}

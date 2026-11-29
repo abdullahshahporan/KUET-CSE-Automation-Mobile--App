@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../config/backend_config.dart';
 import '../../config/push_config.dart';
 import '../../services/geo_attendance_presence_monitor_service.dart';
 import '../../services/geo_attendance_service.dart';
@@ -53,7 +54,7 @@ class _GeoAttendanceFloatingWidgetState
         );
 
     _fetchRooms();
-    _subscribeRealtime();
+    if (BackendConfig.current.hasRealtime) _subscribeRealtime();
     _requestLocationPermission();
     GeoAttendancePresenceMonitorService.instance.setMonitoringEnabled(true);
     // Re-fetch every minute as a fallback for expiry handling.
